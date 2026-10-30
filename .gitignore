@@ -1,0 +1,16 @@
+# Build outputs of kdrfc (rfc)
+draft-*.xml
+draft-*.txt
+draft-*.html
+
+# kramdown-rfc reference cache
+.refcache/
+
+# Python
+__pycache__/
+
+#macOS
+.DS_Store
+
+
+

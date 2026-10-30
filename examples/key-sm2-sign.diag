@@ -1,0 +1,12 @@
+{
+  1 / kty /: 2 / EC2 /,
+  2 / kid /: h'736d322d7369676e406578616d706c652e636f6d',
+  3 / alg /: -269 / SM2-SM3 /,
+  -1 / crv /: 260 / curveSM2 /,
+  -2 / x /: h'9e4781ddf2df6f41e62cd26d6f43708a76f928f46141ca0bf0
+    a7371884806caf',
+  -3 / y /: h'db11335b8f7af16cf709e57e66b750195b6957a5c5b8370055
+    4594c48a6bd3b2',
+  -4 / d /: h'73ff4d82f7c10fe1408877ad2bfbce0d611fb1fa8ea5080441
+    060c9c50550ca2'
+}

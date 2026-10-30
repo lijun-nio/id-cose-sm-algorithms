@@ -1,0 +1,9 @@
+{
+  "kty": "EC",
+  "crv": "curveSM2",
+  "kid": "sm2-enc@example.com",
+  "alg": "SM2-ENC-SM3",
+  "x": "wpw6YzQTnvmpzBJ0F2TYEV9V-fI3IO0hxO1jFmuR0ao",
+  "y": "gxRODQYSxs0dj3PDJYOmOgNGq4pm8qDb5y5gPbJ0czw",
+  "d": "gWDZTWPz6zCiu4ndAuSylxNmfzomltNH2Yap8tOm998"
+}

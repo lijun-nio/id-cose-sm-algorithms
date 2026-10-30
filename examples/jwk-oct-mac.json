@@ -1,0 +1,6 @@
+{
+  "kty": "oct",
+  "kid": "our-secret",
+  "alg": "HS-SM3",
+  "k": "hJtXIZ2uSN5kbQfbtTNWbpdmhkV8FJG-Onbc6mxCcYg"
+}
