@@ -173,7 +173,6 @@ informative:
     date: 2026-07
     seriesinfo:
       GB: XXXXX-XXXX
-    target: https://std.samr.gov.cn/dcpspTools/gbPlan/download?path=%2Fzxd%2F2023002617%2F20_%E6%A0%87%E5%87%86%E8%B5%B7%E8%8D%89%2F20_WD_2023002617_%E6%B1%BD%E8%BD%A6%E5%AF%86%E7%A0%81%E5%BA%94%E7%94%A8%E6%8A%80%E6%9C%AF%E8%A6%81%E6%B1%82.pdf
   CRYPTO-LAW:
     title: "Cryptography Law of the People's Republic of China"
     author:
