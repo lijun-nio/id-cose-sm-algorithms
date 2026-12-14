@@ -863,7 +863,9 @@ encryption, as RSA-OAEP is used in Section 4.3 of {{RFC7518}}: the
 CEK is encrypted to the recipient's public key, and the JWE Encrypted
 Key is the SM2 ciphertext C1 \|\| C3 \|\| C2 in the format specified
 in {{sm2-enc-sm3}}. The recipient performs the decryption and the
-checks of {{sm2-enc-sm3}}.
+checks of {{sm2-enc-sm3}}. Section 11.5 of {{RFC7516}} applies: the
+recipient MUST NOT distinguish between format errors, length errors,
+and failures of these checks.
 
 When a JWK is used with SM2-ENC-SM3, the following checks are made:
 
@@ -1025,7 +1027,7 @@ To avoid cross-protocol concerns, implementations MUST NOT use the
 same key with more than one of the SM4 modes.
 
 The HMAC values of HMAC-SM3 and HS-SM3 MUST be compared in constant
-time; see also Section 11.5 of {{RFC7516}}.
+time, as required for HS256 in Section 3.2 of {{RFC7518}}.
 
 --- back
 
