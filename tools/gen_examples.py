@@ -532,6 +532,7 @@ def main(outdir):
     emit(outdir, "sign1-sm2", Tag(18, [Comment(prot, "{1: %d}" % ALG_SM2_SM3),
                                       hdr(kid=kid), PAYLOAD, sig]))
     write(outdir, "sign1-sm2.tbs", hexdump(tbs))
+    write(outdir, "sign1-sm2.k", hexdump(i2b(SIGN_K)))
     vec += ["SIGN_D=%064x" % SIGN_D, "SIGN_TBS=" + tbs.hex(), "SIGN_SIG=" + sig.hex()]
 
     # --- HMAC-SM3 ----------------------------------------------------------
@@ -577,6 +578,7 @@ def main(outdir):
         [[b"", hdr(alg=alg(ALG_SM2_ENC_SM3), kid=kid), wrapped]]]))
     vec += ["ENC_D=%064x" % ENC_D, "ENC_CEK=" + CEK.hex(), "ENC_WRAPPED=" + wrapped.hex()]
     write(outdir, "encrypt-sm2-enc.cek", hexdump(CEK))
+    write(outdir, "encrypt-sm2-enc.k", hexdump(i2b(ENC_K)))
 
     # --- direct+HKDF-SM3 + SM4-GCM -----------------------------------------
     salt = b"aabbccddeeffgghh"
@@ -611,6 +613,7 @@ def main(outdir):
     sig = sm2_sign(SIGN_D, si, JWS_K)
     assert sm2_verify(pub, si, sig)
     write(outdir, "jws-sm2-sm3.header", ph)
+    write(outdir, "jws-sm2-sm3.k", hexdump(i2b(JWS_K)))
     write(outdir, "jws-sm2-sm3.jws", wrap(si.decode() + "." + b64u(sig)))
     vec += ["JWS_SI=" + si.hex(), "JWS_SIG=" + sig.hex()]
 
@@ -630,6 +633,7 @@ def main(outdir):
     ct, tag = out[:-16], out[-16:]
     write(outdir, "jwe-sm2-enc.header", ph)
     write(outdir, "jwe-sm2-enc.cek", hexdump(JWE_CEK))
+    write(outdir, "jwe-sm2-enc.k", hexdump(i2b(JWE_K)))
     write(outdir, "jwe-sm2-enc.jwe", wrap(".".join(
         [eph, b64u(wrapped), b64u(NONCE_12), b64u(ct), b64u(tag)])))
     vec += ["JWE_CEK=" + JWE_CEK.hex(), "JWE_WRAPPED=" + wrapped.hex()]

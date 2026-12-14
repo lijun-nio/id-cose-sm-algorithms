@@ -1043,8 +1043,9 @@ followed by the hexadecimal encoding. They use the values suggested to
 IANA; they will be regenerated if IANA assigns different values.
 
 All examples use the payload "This is the content." (20 octets) and an
-empty external_aad. The random values, such as the k used in SM2,
-were fixed so that the examples can be reproduced.
+empty external_aad. The random values were fixed so that the
+examples can be reproduced; the value of k used for each SM2
+operation is given with the example.
 
 The examples were generated with an implementation independent of
 OpenSSL, except for SM3. The SM2 signature, SM2 decryption, and
@@ -1093,6 +1094,12 @@ The encoded Sig_structure (ToBeSigned):
 
 ~~~
 {::include examples/sign1-sm2.tbs}
+~~~
+
+The value of k used for the signature:
+
+~~~
+{::include examples/sign1-sm2.k}
 ~~~
 
 The COSE_Sign1 object:
@@ -1169,6 +1176,12 @@ The CEK:
 {::include examples/encrypt-sm2-enc.cek}
 ~~~
 
+The value of k used for the SM2 encryption of the CEK:
+
+~~~
+{::include examples/encrypt-sm2-enc.k}
+~~~
+
 The COSE_Encrypt object. The CEK is encrypted for the SM2 encryption
 key shown above:
 
@@ -1220,7 +1233,8 @@ this document. All examples use the payload "This is the content."
 (20 octets) and the JWS and JWE Compact Serializations. Line breaks
 within the serializations are for display purposes only. As in
 {{examples}}, the random values were fixed so that the examples can be
-reproduced; each SM2 operation uses a different k.
+reproduced; each SM2 operation uses a different k, which is given with
+the example.
 
 The SM2-SM3 signature, SM2 decryption, and HS-SM3 results were
 cross-checked with OpenSSL 4.1.
@@ -1251,6 +1265,12 @@ The JWS Protected Header:
 
 ~~~ json
 {::include examples/jws-sm2-sm3.header}
+~~~
+
+The value of k used for the signature:
+
+~~~
+{::include examples/jws-sm2-sm3.k}
 ~~~
 
 The JWS:
@@ -1285,6 +1305,12 @@ The CEK:
 
 ~~~
 {::include examples/jwe-sm2-enc.cek}
+~~~
+
+The value of k used for the SM2 encryption of the CEK:
+
+~~~
+{::include examples/jwe-sm2-enc.k}
 ~~~
 
 The JWE:
