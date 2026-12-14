@@ -551,7 +551,10 @@ structures of {{RFC9054}} or in the COSE_CertHash structure of
 
 SM3 does not take a key. As specified for the hash functions in
 {{RFC9054}}, the COSE capabilities array for SM3 is therefore empty
-(see Section 8 of {{RFC9053}}).
+(see Section 8 of {{RFC9053}}). This differs from the "COSE
+Algorithms" registry, which lists \[kty\] for the hash functions of
+{{RFC9054}}, as filled in by Section 10.2 of {{RFC9053}}, and for the
+XOFs of {{RFC9861}}.
 
 # Message Authentication Code Algorithm {#hmac-sm3}
 
