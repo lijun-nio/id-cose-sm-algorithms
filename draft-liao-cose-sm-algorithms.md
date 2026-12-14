@@ -1066,10 +1066,19 @@ The SM2 encryption key:
 {::include examples/key-sm2-enc.diag}
 ~~~
 
-The symmetric key used for SM4:
+The symmetric keys used for SM4-GCM, SM4-CCM-16-64-128, and
+SM4-CCM-16-128-128, one key per algorithm:
 
 ~~~ cbor-diag
-{::include examples/key-sym-enc.diag}
+{::include examples/key-sm4-gcm.diag}
+~~~
+
+~~~ cbor-diag
+{::include examples/key-sm4-ccm-16-64-128.diag}
+~~~
+
+~~~ cbor-diag
+{::include examples/key-sm4-ccm-16-128-128.diag}
 ~~~
 
 The symmetric key used for HMAC-SM3 and direct+HKDF-SM3:
