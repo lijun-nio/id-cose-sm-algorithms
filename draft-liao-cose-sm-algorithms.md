@@ -97,20 +97,20 @@ normative:
     date: 2017-12
     seriesinfo:
       GB/T: 32918.5-2017
-  GMT.0006-2012:
+  GMT.0006-2023:
     title: "Cryptographic application identifier criterion specification"
     author:
       org: State Cryptography Administration
-    date: 2012-11
+    date: 2023-12
     seriesinfo:
-      GM/T: 0006-2012
-  GMT.0009-2012:
+      GM/T: 0006-2023
+  GMT.0009-2023:
     title: "SM2 cryptography algorithm application specification"
     author:
       org: State Cryptography Administration
-    date: 2012-11
+    date: 2023-12
     seriesinfo:
-      GM/T: 0009-2012
+      GM/T: 0009-2023
   GCM:
     title: "Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC"
     author:
@@ -407,7 +407,7 @@ curve y^2 = x^3 + ax + b defined in {{GBT.32918.5-2017}} and
 {{ISO-SM2}}. It is the curve that {{RFC8998}} uses for signatures and
 key exchange in TLS 1.3, and this document uses the same name. The
 curve is also known as sm2p256v1 and is identified by the object
-identifier 1.2.156.10197.1.301 {{GMT.0006-2012}}. Its parameters are:
+identifier 1.2.156.10197.1.301 {{GMT.0006-2023}}. Its parameters are:
 
 ~~~
 p  = FFFFFFFE FFFFFFFF FFFFFFFF FFFFFFFF
@@ -472,7 +472,7 @@ are encoded as 32-octet big-endian values.
 
 For COSE, ID MUST be the 16-octet ASCII string "1234567812345678"
 (0x31, 0x32, ..., 0x38, 0x31, ..., 0x38), which is the default
-identifier defined in {{GMT.0009-2012}}. This document does not
+identifier defined in {{GMT.0009-2023}}. This document does not
 define a way to signal a different identifier.
 
 This follows the approach taken for other COSE signature algorithms
