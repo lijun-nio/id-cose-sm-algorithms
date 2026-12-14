@@ -69,12 +69,6 @@ mkkey "$ENC_D" "$T/enc.pem"
 sm2verify "COSE SM2-SM3" "$T/sign.pem" "$SIGN_TBS" "$SIGN_SIG"
 expect "COSE SM2-ENC-SM3" "$(sm2decrypt "$T/enc.pem" "$ENC_WRAPPED")" "$ENC_CEK"
 
-K=849b57219dae48de646d07dbb533566e; IV=89f52f65a1c580933b5261a76c9e5b1a
-got=$(printf 'This is the content.' | openssl enc -sm4-ctr -K $K -iv $IV | bin2hex)
-expect "COSE SM4-CTR" "$got" "$CTR_CT"
-got=$(printf 'This is the content.' | openssl enc -sm4-cbc -K $K -iv $IV | bin2hex)
-expect "COSE SM4-CBC" "$got" "$CBC_CT"
-
 MK=849b57219dae48de646d07dbb533566e976686457c1491be3a76dcea6c427188
 hex2bin "$MAC_TBM_32" "$T/tbm"
 expect "COSE HMAC-SM3" "$(hmacsm3 $MK "$T/tbm")" "$MAC_TAG_32"

@@ -25,14 +25,9 @@ ALG_SM2_SM3 = -269
 ALG_SM2_ENC_SM3 = -270
 ALG_DIRECT_HKDF_SM3 = -271
 ALG_SM3 = -272
-ALG_SM4_CTR = -65528
-ALG_SM4_CBC = -65527
 ALG_SM4_GCM = 256
 ALG_SM4_CCM_16_64_128 = 257
 ALG_SM4_CCM_16_128_128 = 258
-ALG_SM4_CCM_64_64_128 = 259
-ALG_SM4_CCM_64_128_128 = 260
-ALG_HMAC_SM3_64 = 261
 ALG_HMAC_SM3 = 262
 
 # JOSE algorithm names and curve name.
@@ -47,14 +42,9 @@ ALG_NAMES = {
     ALG_SM2_ENC_SM3: "SM2-ENC-SM3",
     ALG_DIRECT_HKDF_SM3: "direct+HKDF-SM3",
     ALG_SM3: "SM3",
-    ALG_SM4_CTR: "SM4-CTR",
-    ALG_SM4_CBC: "SM4-CBC",
     ALG_SM4_GCM: "SM4-GCM",
     ALG_SM4_CCM_16_64_128: "SM4-CCM-16-64-128",
     ALG_SM4_CCM_16_128_128: "SM4-CCM-16-128-128",
-    ALG_SM4_CCM_64_64_128: "SM4-CCM-64-64-128",
-    ALG_SM4_CCM_64_128_128: "SM4-CCM-64-128-128",
-    ALG_HMAC_SM3_64: "HMAC-SM3/64",
     ALG_HMAC_SM3: "HMAC-SM3",
 }
 
@@ -141,21 +131,6 @@ def ctr_keystream(cipher, counter_block, length, inc_bits=128):
         out += cipher.encrypt_block(ctr.to_bytes(16, "big"))
         ctr = (ctr & ~mask) | (((ctr & mask) + 1) & mask)
     return out[:length]
-
-
-def sm4_ctr(key, iv, data):
-    return xor(data, ctr_keystream(SM4(key), iv, len(data)))
-
-
-def sm4_cbc_encrypt(key, iv, data):
-    pad = 16 - len(data) % 16
-    data += bytes([pad]) * pad
-    c = SM4(key)
-    out, prev = b"", iv
-    for i in range(0, len(data), 16):
-        prev = c.encrypt_block(xor(data[i:i + 16], prev))
-        out += prev
-    return out
 
 
 def _gf_mult(x, y):
@@ -489,8 +464,6 @@ MAC_KEY = h("849b57219dae48de646d07dbb533566e976686457c1491be3a76dcea6c427188")
 CEK = h("2b1d4f5e7a9c0b3d6e8f1a2c4b5d7e90")
 NONCE_12 = h("02d1f7e6f26c43d4868d87ce")
 NONCE_13 = h("89f52f65a1c580933b5261a72f")
-NONCE_7 = h("89f52f65a1c580")
-IV_16 = h("89f52f65a1c580933b5261a76c9e5b1a")
 # Each SM2 operation in the JOSE examples uses its own k: reusing k across
 # signatures (or encryptions) under the same key would reveal secrets.
 JWS_K = int.from_bytes(sm3(b"JOSE SM example signing nonce"), "big") % (N - 1)
@@ -553,15 +526,13 @@ def main(outdir):
     # --- HMAC-SM3 ----------------------------------------------------------
     kid = b"our-secret"
     emit(outdir, "key-sym-mac", sym_key(MAC_KEY, kid))
-    for name, a, tlen in (("mac0-hmac-sm3", ALG_HMAC_SM3, 32),
-                          ("mac0-hmac-sm3-64", ALG_HMAC_SM3_64, 8)):
-        prot = enc({1: a})
-        tbm = enc(["MAC0", prot, b"", PAYLOAD])
-        tag = hmac.new(MAC_KEY, tbm, "sm3").digest()[:tlen]
-        emit(outdir, name, Tag(17, [Comment(prot, "{1: %d}" % a), hdr(kid=kid),
-                                    PAYLOAD, tag]))
-        write(outdir, name + ".tbm", hexdump(tbm))
-        vec += ["MAC_TBM_%d=%s" % (tlen, tbm.hex()), "MAC_TAG_%d=%s" % (tlen, tag.hex())]
+    prot = enc({1: ALG_HMAC_SM3})
+    tbm = enc(["MAC0", prot, b"", PAYLOAD])
+    tag = hmac.new(MAC_KEY, tbm, "sm3").digest()
+    emit(outdir, "mac0-hmac-sm3", Tag(17, [Comment(prot, "{1: %d}" % ALG_HMAC_SM3),
+                                          hdr(kid=kid), PAYLOAD, tag]))
+    write(outdir, "mac0-hmac-sm3.tbm", hexdump(tbm))
+    vec += ["MAC_TBM_32=" + tbm.hex(), "MAC_TAG_32=" + tag.hex()]
 
     # --- SM4 AEAD ----------------------------------------------------------
     kid = b"our-secret2"
@@ -569,9 +540,7 @@ def main(outdir):
     for name, a, nonce, tlen in (
             ("encrypt0-sm4-gcm", ALG_SM4_GCM, NONCE_12, 16),
             ("encrypt0-sm4-ccm-16-64-128", ALG_SM4_CCM_16_64_128, NONCE_13, 8),
-            ("encrypt0-sm4-ccm-16-128-128", ALG_SM4_CCM_16_128_128, NONCE_13, 16),
-            ("encrypt0-sm4-ccm-64-64-128", ALG_SM4_CCM_64_64_128, NONCE_7, 8),
-            ("encrypt0-sm4-ccm-64-128-128", ALG_SM4_CCM_64_128_128, NONCE_7, 16)):
+            ("encrypt0-sm4-ccm-16-128-128", ALG_SM4_CCM_16_128_128, NONCE_13, 16)):
         prot = enc({1: a})
         aad = enc(["Encrypt0", prot, b""])
         if a == ALG_SM4_GCM:
@@ -582,16 +551,6 @@ def main(outdir):
                                     hdr(kid=kid, iv=nonce), ct]))
         write(outdir, name + ".aad", hexdump(aad))
         vec += ["%s_CT=%s" % (name.upper().replace("-", "_"), ct.hex())]
-
-    # --- SM4-CTR / SM4-CBC (protected header is empty) ---------------------
-    ct = sm4_ctr(SYM_KEY, IV_16, PAYLOAD)
-    emit(outdir, "encrypt0-sm4-ctr", Tag(16, [b"", hdr(alg=alg(ALG_SM4_CTR), kid=kid,
-                                                      iv=IV_16), ct]))
-    vec += ["CTR_CT=" + ct.hex()]
-    ct = sm4_cbc_encrypt(SYM_KEY, IV_16, PAYLOAD)
-    emit(outdir, "encrypt0-sm4-cbc", Tag(16, [b"", hdr(alg=alg(ALG_SM4_CBC), kid=kid,
-                                                      iv=IV_16), ct]))
-    vec += ["CBC_CT=" + ct.hex()]
 
     # --- SM2 key transport + SM4-GCM ---------------------------------------
     rpub = ec_mul(ENC_D, G)
