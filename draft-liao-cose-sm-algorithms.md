@@ -756,10 +756,12 @@ by some early implementations MUST NOT be used.
 
 The recipient parses the ciphertext as C1 \|\| C3 \|\| C2, verifies
 that C1 is a point on curveSM2 other than the point at infinity,
-computes (x2, y2) = \[dB\]C1 with its private key dB, and recovers
-CEK = C2 XOR KDF(I2OSP(x2, 32) \|\| I2OSP(y2, 32), klen). It then
-recomputes C3 and MUST reject the ciphertext if the value does not
-match. Implementations SHOULD NOT report which of these checks failed.
+computes (x2, y2) = \[dB\]C1 with its private key dB, and computes
+t = KDF(I2OSP(x2, 32) \|\| I2OSP(y2, 32), klen). It MUST reject the
+ciphertext if t consists only of zero octets. It then recovers
+CEK = C2 XOR t, recomputes C3, and MUST reject the ciphertext if the
+value does not match; this comparison MUST be done in constant time.
+Implementations SHOULD NOT report which of these checks failed.
 
 ### Header Parameters and Key Requirements
 
