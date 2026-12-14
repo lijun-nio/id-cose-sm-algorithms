@@ -487,6 +487,13 @@ separation and binding to application data are achieved, as for the
 other COSE signature algorithms, through the protected header
 parameters and the external_aad of the Sig_structure ({{RFC9052}}).
 
+This differs from TLS 1.3, where Section 3.2.1 of {{RFC8998}}
+requires the protocol-specific identifier "TLSv1.3+GM+Cipher+Suite"
+for the signatures in the handshake and uses the default identifier
+only to verify certificates. COSE and JOSE use the default
+identifier, as certificates do, so that SM2-SM3 can be used with any
+SM2 implementation without configuring an identifier.
+
 ### Signing and Verification
 
 Signing a COSE object with SM2-SM3 uses the procedure in Section 4.4
