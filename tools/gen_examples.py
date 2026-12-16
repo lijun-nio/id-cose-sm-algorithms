@@ -25,14 +25,9 @@ ALG_SM2_SM3 = -269
 ALG_SM2_ENC_SM3 = -270
 ALG_DIRECT_HKDF_SM3 = -271
 ALG_SM3 = -272
-ALG_SM4_CTR = -65528
-ALG_SM4_CBC = -65527
 ALG_SM4_GCM = 256
 ALG_SM4_CCM_16_64_128 = 257
 ALG_SM4_CCM_16_128_128 = 258
-ALG_SM4_CCM_64_64_128 = 259
-ALG_SM4_CCM_64_128_128 = 260
-ALG_HMAC_SM3_64 = 261
 ALG_HMAC_SM3 = 262
 
 # JOSE algorithm names and curve name.
@@ -47,14 +42,9 @@ ALG_NAMES = {
     ALG_SM2_ENC_SM3: "SM2-ENC-SM3",
     ALG_DIRECT_HKDF_SM3: "direct+HKDF-SM3",
     ALG_SM3: "SM3",
-    ALG_SM4_CTR: "SM4-CTR",
-    ALG_SM4_CBC: "SM4-CBC",
     ALG_SM4_GCM: "SM4-GCM",
     ALG_SM4_CCM_16_64_128: "SM4-CCM-16-64-128",
     ALG_SM4_CCM_16_128_128: "SM4-CCM-16-128-128",
-    ALG_SM4_CCM_64_64_128: "SM4-CCM-64-64-128",
-    ALG_SM4_CCM_64_128_128: "SM4-CCM-64-128-128",
-    ALG_HMAC_SM3_64: "HMAC-SM3/64",
     ALG_HMAC_SM3: "HMAC-SM3",
 }
 
@@ -141,21 +131,6 @@ def ctr_keystream(cipher, counter_block, length, inc_bits=128):
         out += cipher.encrypt_block(ctr.to_bytes(16, "big"))
         ctr = (ctr & ~mask) | (((ctr & mask) + 1) & mask)
     return out[:length]
-
-
-def sm4_ctr(key, iv, data):
-    return xor(data, ctr_keystream(SM4(key), iv, len(data)))
-
-
-def sm4_cbc_encrypt(key, iv, data):
-    pad = 16 - len(data) % 16
-    data += bytes([pad]) * pad
-    c = SM4(key)
-    out, prev = b"", iv
-    for i in range(0, len(data), 16):
-        prev = c.encrypt_block(xor(data[i:i + 16], prev))
-        out += prev
-    return out
 
 
 def _gf_mult(x, y):
@@ -433,8 +408,11 @@ def ec2_key(pub, d=None, kid=None, alg_value=None):
     return key
 
 
-def sym_key(k, kid):
-    return {lbl(1, "kty"): Comment(4, "Symmetric"), lbl(2, "kid"): kid, lbl(-1, "k"): k}
+def sym_key(k, kid, alg_value=None):
+    key = {lbl(1, "kty"): Comment(4, "Symmetric"), lbl(2, "kid"): kid, lbl(-1, "k"): k}
+    if alg_value is not None:
+        key[lbl(3, "alg")] = alg(alg_value)
+    return key
 
 
 # ---------------------------------------------------------------------------
@@ -484,13 +462,19 @@ SIGN_D = int.from_bytes(sm3(b"COSE GM example signing key"), "big") % (N - 1)
 SIGN_K = int.from_bytes(sm3(b"COSE GM example signing nonce"), "big") % (N - 1)
 ENC_D = int.from_bytes(sm3(b"COSE GM example encryption key"), "big") % (N - 1)
 ENC_K = int.from_bytes(sm3(b"COSE GM example encryption nonce"), "big") % (N - 1)
-SYM_KEY = h("849b57219dae48de646d07dbb533566e")
-MAC_KEY = h("849b57219dae48de646d07dbb533566e976686457c1491be3a76dcea6c427188")
+# One key per SM4 algorithm: a key MUST NOT be used with more than one of
+# the SM4 modes, and a nonce MUST NOT be used twice with the same key.
+SM4_KEYS = {
+    ALG_SM4_GCM: (b"our-secret2", h("849b57219dae48de646d07dbb533566e")),
+    ALG_SM4_CCM_16_64_128: (
+        b"our-secret3", sm3(b"COSE GM example SM4-CCM-16-64-128 key")[:16]),
+    ALG_SM4_CCM_16_128_128: (
+        b"our-secret4", sm3(b"COSE GM example SM4-CCM-16-128-128 key")[:16]),
+}
+MAC_KEY =h("849b57219dae48de646d07dbb533566e976686457c1491be3a76dcea6c427188")
 CEK = h("2b1d4f5e7a9c0b3d6e8f1a2c4b5d7e90")
 NONCE_12 = h("02d1f7e6f26c43d4868d87ce")
 NONCE_13 = h("89f52f65a1c580933b5261a72f")
-NONCE_7 = h("89f52f65a1c580")
-IV_16 = h("89f52f65a1c580933b5261a76c9e5b1a")
 # Each SM2 operation in the JOSE examples uses its own k: reusing k across
 # signatures (or encryptions) under the same key would reveal secrets.
 JWS_K = int.from_bytes(sm3(b"JOSE SM example signing nonce"), "big") % (N - 1)
@@ -548,50 +532,38 @@ def main(outdir):
     emit(outdir, "sign1-sm2", Tag(18, [Comment(prot, "{1: %d}" % ALG_SM2_SM3),
                                       hdr(kid=kid), PAYLOAD, sig]))
     write(outdir, "sign1-sm2.tbs", hexdump(tbs))
+    write(outdir, "sign1-sm2.k", hexdump(i2b(SIGN_K)))
     vec += ["SIGN_D=%064x" % SIGN_D, "SIGN_TBS=" + tbs.hex(), "SIGN_SIG=" + sig.hex()]
 
     # --- HMAC-SM3 ----------------------------------------------------------
     kid = b"our-secret"
     emit(outdir, "key-sym-mac", sym_key(MAC_KEY, kid))
-    for name, a, tlen in (("mac0-hmac-sm3", ALG_HMAC_SM3, 32),
-                          ("mac0-hmac-sm3-64", ALG_HMAC_SM3_64, 8)):
-        prot = enc({1: a})
-        tbm = enc(["MAC0", prot, b"", PAYLOAD])
-        tag = hmac.new(MAC_KEY, tbm, "sm3").digest()[:tlen]
-        emit(outdir, name, Tag(17, [Comment(prot, "{1: %d}" % a), hdr(kid=kid),
-                                    PAYLOAD, tag]))
-        write(outdir, name + ".tbm", hexdump(tbm))
-        vec += ["MAC_TBM_%d=%s" % (tlen, tbm.hex()), "MAC_TAG_%d=%s" % (tlen, tag.hex())]
+    prot = enc({1: ALG_HMAC_SM3})
+    tbm = enc(["MAC0", prot, b"", PAYLOAD])
+    tag = hmac.new(MAC_KEY, tbm, "sm3").digest()
+    emit(outdir, "mac0-hmac-sm3", Tag(17, [Comment(prot, "{1: %d}" % ALG_HMAC_SM3),
+                                          hdr(kid=kid), PAYLOAD, tag]))
+    write(outdir, "mac0-hmac-sm3.tbm", hexdump(tbm))
+    vec += ["MAC_TBM_32=" + tbm.hex(), "MAC_TAG_32=" + tag.hex()]
 
-    # --- SM4 AEAD ----------------------------------------------------------
-    kid = b"our-secret2"
-    emit(outdir, "key-sym-enc", sym_key(SYM_KEY, kid))
+    # --- SM4 AEAD, one key per algorithm -----------------------------------
     for name, a, nonce, tlen in (
-            ("encrypt0-sm4-gcm", ALG_SM4_GCM, NONCE_12, 16),
-            ("encrypt0-sm4-ccm-16-64-128", ALG_SM4_CCM_16_64_128, NONCE_13, 8),
-            ("encrypt0-sm4-ccm-16-128-128", ALG_SM4_CCM_16_128_128, NONCE_13, 16),
-            ("encrypt0-sm4-ccm-64-64-128", ALG_SM4_CCM_64_64_128, NONCE_7, 8),
-            ("encrypt0-sm4-ccm-64-128-128", ALG_SM4_CCM_64_128_128, NONCE_7, 16)):
+            ("sm4-gcm", ALG_SM4_GCM, NONCE_12, 16),
+            ("sm4-ccm-16-64-128", ALG_SM4_CCM_16_64_128, NONCE_13, 8),
+            ("sm4-ccm-16-128-128", ALG_SM4_CCM_16_128_128, NONCE_13, 16)):
+        kid, key = SM4_KEYS[a]
+        emit(outdir, "key-" + name, sym_key(key, kid, a))
         prot = enc({1: a})
         aad = enc(["Encrypt0", prot, b""])
         if a == ALG_SM4_GCM:
-            ct = sm4_gcm_encrypt(SYM_KEY, nonce, aad, PAYLOAD)
+            ct = sm4_gcm_encrypt(key, nonce, aad, PAYLOAD)
         else:
-            ct = sm4_ccm_encrypt(SYM_KEY, nonce, aad, PAYLOAD, tlen)
+            ct = sm4_ccm_encrypt(key, nonce, aad, PAYLOAD, tlen)
+        name = "encrypt0-" + name
         emit(outdir, name, Tag(16, [Comment(prot, "{1: %d}" % a),
                                     hdr(kid=kid, iv=nonce), ct]))
         write(outdir, name + ".aad", hexdump(aad))
         vec += ["%s_CT=%s" % (name.upper().replace("-", "_"), ct.hex())]
-
-    # --- SM4-CTR / SM4-CBC (protected header is empty) ---------------------
-    ct = sm4_ctr(SYM_KEY, IV_16, PAYLOAD)
-    emit(outdir, "encrypt0-sm4-ctr", Tag(16, [b"", hdr(alg=alg(ALG_SM4_CTR), kid=kid,
-                                                      iv=IV_16), ct]))
-    vec += ["CTR_CT=" + ct.hex()]
-    ct = sm4_cbc_encrypt(SYM_KEY, IV_16, PAYLOAD)
-    emit(outdir, "encrypt0-sm4-cbc", Tag(16, [b"", hdr(alg=alg(ALG_SM4_CBC), kid=kid,
-                                                      iv=IV_16), ct]))
-    vec += ["CBC_CT=" + ct.hex()]
 
     # --- SM2 key transport + SM4-GCM ---------------------------------------
     rpub = ec_mul(ENC_D, G)
@@ -606,6 +578,7 @@ def main(outdir):
         [[b"", hdr(alg=alg(ALG_SM2_ENC_SM3), kid=kid), wrapped]]]))
     vec += ["ENC_D=%064x" % ENC_D, "ENC_CEK=" + CEK.hex(), "ENC_WRAPPED=" + wrapped.hex()]
     write(outdir, "encrypt-sm2-enc.cek", hexdump(CEK))
+    write(outdir, "encrypt-sm2-enc.k", hexdump(i2b(ENC_K)))
 
     # --- direct+HKDF-SM3 + SM4-GCM -----------------------------------------
     salt = b"aabbccddeeffgghh"
@@ -640,6 +613,7 @@ def main(outdir):
     sig = sm2_sign(SIGN_D, si, JWS_K)
     assert sm2_verify(pub, si, sig)
     write(outdir, "jws-sm2-sm3.header", ph)
+    write(outdir, "jws-sm2-sm3.k", hexdump(i2b(JWS_K)))
     write(outdir, "jws-sm2-sm3.jws", wrap(si.decode() + "." + b64u(sig)))
     vec += ["JWS_SI=" + si.hex(), "JWS_SIG=" + sig.hex()]
 
@@ -659,6 +633,7 @@ def main(outdir):
     ct, tag = out[:-16], out[-16:]
     write(outdir, "jwe-sm2-enc.header", ph)
     write(outdir, "jwe-sm2-enc.cek", hexdump(JWE_CEK))
+    write(outdir, "jwe-sm2-enc.k", hexdump(i2b(JWE_K)))
     write(outdir, "jwe-sm2-enc.jwe", wrap(".".join(
         [eph, b64u(wrapped), b64u(NONCE_12), b64u(ct), b64u(tag)])))
     vec += ["JWE_CEK=" + JWE_CEK.hex(), "JWE_WRAPPED=" + wrapped.hex()]

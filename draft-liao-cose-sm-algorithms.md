@@ -97,20 +97,20 @@ normative:
     date: 2017-12
     seriesinfo:
       GB/T: 32918.5-2017
-  GMT.0006-2012:
+  GMT.0006-2023:
     title: "Cryptographic application identifier criterion specification"
     author:
       org: State Cryptography Administration
-    date: 2012-11
+    date: 2023-12
     seriesinfo:
-      GM/T: 0006-2012
-  GMT.0009-2012:
+      GM/T: 0006-2023
+  GMT.0009-2023:
     title: "SM2 cryptography algorithm application specification"
     author:
       org: State Cryptography Administration
-    date: 2012-11
+    date: 2023-12
     seriesinfo:
-      GM/T: 0009-2012
+      GM/T: 0009-2023
   GCM:
     title: "Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC"
     author:
@@ -173,7 +173,6 @@ informative:
     date: 2026-07
     seriesinfo:
       GB: XXXXX-XXXX
-    target: https://std.samr.gov.cn/dcpspTools/gbPlan/download?path=%2Fzxd%2F2023002617%2F20_%E6%A0%87%E5%87%86%E8%B5%B7%E8%8D%89%2F20_WD_2023002617_%E6%B1%BD%E8%BD%A6%E5%AF%86%E7%A0%81%E5%BA%94%E7%94%A8%E6%8A%80%E6%9C%AF%E8%A6%81%E6%B1%82.pdf
   CRYPTO-LAW:
     title: "Cryptography Law of the People's Republic of China"
     author:
@@ -407,7 +406,7 @@ curve y^2 = x^3 + ax + b defined in {{GBT.32918.5-2017}} and
 {{ISO-SM2}}. It is the curve that {{RFC8998}} uses for signatures and
 key exchange in TLS 1.3, and this document uses the same name. The
 curve is also known as sm2p256v1 and is identified by the object
-identifier 1.2.156.10197.1.301 {{GMT.0006-2012}}. Its parameters are:
+identifier 1.2.156.10197.1.301 {{GMT.0006-2023}}. Its parameters are:
 
 ~~~
 p  = FFFFFFFE FFFFFFFF FFFFFFFF FFFFFFFF
@@ -472,7 +471,7 @@ are encoded as 32-octet big-endian values.
 
 For COSE, ID MUST be the 16-octet ASCII string "1234567812345678"
 (0x31, 0x32, ..., 0x38, 0x31, ..., 0x38), which is the default
-identifier defined in {{GMT.0009-2012}}. This document does not
+identifier defined in {{GMT.0009-2023}}. This document does not
 define a way to signal a different identifier.
 
 This follows the approach taken for other COSE signature algorithms
@@ -486,6 +485,13 @@ identifier is configured, so it ensures interoperability. Domain
 separation and binding to application data are achieved, as for the
 other COSE signature algorithms, through the protected header
 parameters and the external_aad of the Sig_structure ({{RFC9052}}).
+
+This differs from TLS 1.3, where Section 3.2.1 of {{RFC8998}}
+requires the protocol-specific identifier "TLSv1.3+GM+Cipher+Suite"
+for the signatures in the handshake and uses the default identifier
+only to verify certificates. COSE and JOSE use the default
+identifier, as certificates do, so that SM2-SM3 can be used with any
+SM2 implementation without configuring an identifier.
 
 ### Signing and Verification
 
@@ -544,7 +550,10 @@ structures of {{RFC9054}} or in the COSE_CertHash structure of
 
 SM3 does not take a key. As specified for the hash functions in
 {{RFC9054}}, the COSE capabilities array for SM3 is therefore empty
-(see Section 8 of {{RFC9053}}).
+(see Section 8 of {{RFC9053}}). This differs from the "COSE
+Algorithms" registry, which lists \[kty\] for the hash functions of
+{{RFC9054}}, as filled in by Section 10.2 of {{RFC9053}}, and for the
+XOFs of {{RFC9861}}.
 
 # Message Authentication Code Algorithm {#hmac-sm3}
 
@@ -746,10 +755,12 @@ by some early implementations MUST NOT be used.
 
 The recipient parses the ciphertext as C1 \|\| C3 \|\| C2, verifies
 that C1 is a point on curveSM2 other than the point at infinity,
-computes (x2, y2) = \[dB\]C1 with its private key dB, and recovers
-CEK = C2 XOR KDF(I2OSP(x2, 32) \|\| I2OSP(y2, 32), klen). It then
-recomputes C3 and MUST reject the ciphertext if the value does not
-match. Implementations SHOULD NOT report which of these checks failed.
+computes (x2, y2) = \[dB\]C1 with its private key dB, and computes
+t = KDF(I2OSP(x2, 32) \|\| I2OSP(y2, 32), klen). It MUST reject the
+ciphertext if t consists only of zero octets. It then recovers
+CEK = C2 XOR t, recomputes C3, and MUST reject the ciphertext if the
+value does not match; this comparison MUST be done in constant time.
+Implementations SHOULD NOT report which of these checks failed.
 
 ### Header Parameters and Key Requirements
 
@@ -856,7 +867,9 @@ encryption, as RSA-OAEP is used in Section 4.3 of {{RFC7518}}: the
 CEK is encrypted to the recipient's public key, and the JWE Encrypted
 Key is the SM2 ciphertext C1 \|\| C3 \|\| C2 in the format specified
 in {{sm2-enc-sm3}}. The recipient performs the decryption and the
-checks of {{sm2-enc-sm3}}.
+checks of {{sm2-enc-sm3}}. Section 11.5 of {{RFC7516}} applies: the
+recipient MUST NOT distinguish between format errors, length errors,
+and failures of these checks.
 
 When a JWK is used with SM2-ENC-SM3, the following checks are made:
 
@@ -1018,7 +1031,7 @@ To avoid cross-protocol concerns, implementations MUST NOT use the
 same key with more than one of the SM4 modes.
 
 The HMAC values of HMAC-SM3 and HS-SM3 MUST be compared in constant
-time; see also Section 11.5 of {{RFC7516}}.
+time, as required for HS256 in Section 3.2 of {{RFC7518}}.
 
 --- back
 
@@ -1030,8 +1043,9 @@ followed by the hexadecimal encoding. They use the values suggested to
 IANA; they will be regenerated if IANA assigns different values.
 
 All examples use the payload "This is the content." (20 octets) and an
-empty external_aad. The random values, such as the k used in SM2,
-were fixed so that the examples can be reproduced.
+empty external_aad. The random values were fixed so that the
+examples can be reproduced; the value of k used for each SM2
+operation is given with the example.
 
 The examples were generated with an implementation independent of
 OpenSSL, except for SM3. The SM2 signature, SM2 decryption, and
@@ -1053,10 +1067,19 @@ The SM2 encryption key:
 {::include examples/key-sm2-enc.diag}
 ~~~
 
-The symmetric key used for SM4:
+The symmetric keys used for SM4-GCM, SM4-CCM-16-64-128, and
+SM4-CCM-16-128-128, one key per algorithm:
 
 ~~~ cbor-diag
-{::include examples/key-sym-enc.diag}
+{::include examples/key-sm4-gcm.diag}
+~~~
+
+~~~ cbor-diag
+{::include examples/key-sm4-ccm-16-64-128.diag}
+~~~
+
+~~~ cbor-diag
+{::include examples/key-sm4-ccm-16-128-128.diag}
 ~~~
 
 The symmetric key used for HMAC-SM3 and direct+HKDF-SM3:
@@ -1071,6 +1094,12 @@ The encoded Sig_structure (ToBeSigned):
 
 ~~~
 {::include examples/sign1-sm2.tbs}
+~~~
+
+The value of k used for the signature:
+
+~~~
+{::include examples/sign1-sm2.k}
 ~~~
 
 The COSE_Sign1 object:
@@ -1147,6 +1176,12 @@ The CEK:
 {::include examples/encrypt-sm2-enc.cek}
 ~~~
 
+The value of k used for the SM2 encryption of the CEK:
+
+~~~
+{::include examples/encrypt-sm2-enc.k}
+~~~
+
 The COSE_Encrypt object. The CEK is encrypted for the SM2 encryption
 key shown above:
 
@@ -1198,7 +1233,8 @@ this document. All examples use the payload "This is the content."
 (20 octets) and the JWS and JWE Compact Serializations. Line breaks
 within the serializations are for display purposes only. As in
 {{examples}}, the random values were fixed so that the examples can be
-reproduced; each SM2 operation uses a different k.
+reproduced; each SM2 operation uses a different k, which is given with
+the example.
 
 The SM2-SM3 signature, SM2 decryption, and HS-SM3 results were
 cross-checked with OpenSSL 4.1.
@@ -1229,6 +1265,12 @@ The JWS Protected Header:
 
 ~~~ json
 {::include examples/jws-sm2-sm3.header}
+~~~
+
+The value of k used for the signature:
+
+~~~
+{::include examples/jws-sm2-sm3.k}
 ~~~
 
 The JWS:
@@ -1263,6 +1305,12 @@ The CEK:
 
 ~~~
 {::include examples/jwe-sm2-enc.cek}
+~~~
+
+The value of k used for the SM2 encryption of the CEK:
+
+~~~
+{::include examples/jwe-sm2-enc.k}
 ~~~
 
 The JWE:
